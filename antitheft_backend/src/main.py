@@ -1,27 +1,42 @@
 # src/main.py
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-import traceback
-from src.routers import admin, devices, events, debug
+import os
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Anti-Theft IoT Backend - Clean Reset (src)")
+# import your routers
+from src.routers import devices as devices_router
+from src.routers import events as events_router
+from src.routers import admin as admin_router
 
-app.include_router(admin.router)
-app.include_router(devices.router)
-app.include_router(events.router)
-app.include_router(debug.router)
+def create_app():
+    app = FastAPI(title="Anti-Theft IoT Backend")
 
-# Dev exception handler (remove or tighten in production)
-@app.exception_handler(Exception)
-async def dev_exception_handler(request: Request, exc: Exception):
-    tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-    print("\n=== INTERNAL ERROR ===")
-    print(tb)
-    print("======================\n")
-    return JSONResponse(
-        status_code=500,
-        content={
-            "error": str(exc),
-            "traceback": tb.splitlines()[-20:],
-        },
+    # CORS - adjust origins to your frontend app(s)
+    origins = [
+        "http://localhost",
+        "http://localhost:4200",
+        "http://localhost:3000",
+        "http://10.0.2.2:8000",  # android emulator (if you use this)
+        # add your mobile/web production hosts here
+    ]
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
+
+    # include routers
+    app.include_router(admin_router.router, prefix="/admin")
+    app.include_router(devices_router.router)
+    app.include_router(events_router.router)
+
+    @app.get("/health")
+    def health():
+        return {"ok": True, "status": "healthy"}
+
+    return app
+
+app = create_app()

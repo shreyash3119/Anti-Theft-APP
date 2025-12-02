@@ -7,8 +7,8 @@ load_dotenv()
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 ANON_KEY = os.getenv("SUPABASE_ANON_KEY")
 
-email = "test2@gmail.com"  # <- change this
-password = "Test@2"        # <- change this
+email = "test3@gmail.com"  # <- change this
+password = "Test@3"        # <- change this
 
 url = f"{SUPABASE_URL}/auth/v1/token?grant_type=password"
 headers = {"apikey": ANON_KEY, "Content-Type": "application/json"}

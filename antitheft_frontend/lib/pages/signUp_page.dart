@@ -4,6 +4,8 @@ import '../services/auth_service.dart';
 import 'devices_page.dart'; // <- your main app page
 
 class SignupPage extends StatefulWidget {
+  const SignupPage({super.key});
+
   @override
   _SignupPageState createState() => _SignupPageState();
 }

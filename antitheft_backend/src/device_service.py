@@ -76,6 +76,14 @@ def update_device_last_seen(device_id: str) -> Any:
     resp = db.from_("devices").update({"last_seen": ts}).eq("id", device_id).execute()
     return resp
 
+def update_device_owner(device_id: str, owner_uid: str) -> Dict[str, Any]:
+    """
+    Assign owner_uid to device_id. Returns normalized response dict.
+    """
+    resp = db.from_("devices").update({"owner_uid": owner_uid}).eq("id", device_id).execute()
+    info = api_resp_info(resp)
+    return {"success": is_success_resp(info), "info": info}
+
 # -------------------------
 # Event insertion
 # -------------------------
