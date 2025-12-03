@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:antitheft_frontend/services/auth_service.dart';
-import 'package:antitheft_frontend/pages/devices_page.dart';
 import 'package:antitheft_frontend/pages/signUp_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -33,29 +32,36 @@ class _LoginPageState extends State<LoginPage> {
       });
       return;
     }
+
     setState(() {
       _loading = true;
       _error = null;
     });
+
     final res = await AuthService.signIn(email, password);
 
+    if (!mounted) return;
     setState(() {
       _loading = false;
     });
 
-    if (!res['success']) {
+    if (res['success'] != true) {
       setState(() {
-        _error = res['message'];
+        _error = res['message']?.toString() ?? 'Login failed';
       });
       return;
     }
 
+    // Success: do NOT navigate here. AuthGate (root) will pick up the auth change
+    // and show DevicesPage. Optionally notify the caller (for tests or embedding).
     if (widget.onSignIn != null) {
       widget.onSignIn!();
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => Devices()),
+    }
+
+    // Small UX feedback: show a confirmation. Avoid navigating.
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login successful')),
       );
     }
   }
@@ -63,30 +69,29 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('sign In')),
+      appBar: AppBar(title: const Text('Sign In')),
       body: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             TextField(
               controller: _emailCtrl,
-              decoration: InputDecoration(labelText: 'Email'),
+              decoration: const InputDecoration(labelText: 'Email'),
               keyboardType: TextInputType.emailAddress,
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             TextField(
               controller: _passwordCtrl,
-              decoration: InputDecoration(labelText: 'Password'),
+              decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
             ),
-            SizedBox(height: 16),
-            if (_error != null)
-              Text(_error!, style: TextStyle(color: Colors.red)),
-            SizedBox(height: 8),
+            const SizedBox(height: 16),
+            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 8),
             ElevatedButton(
               onPressed: _loading ? null : _doSignIn,
               child: _loading
-                  ? SizedBox(
+                  ? const SizedBox(
                       height: 16,
                       width: 16,
                       child: CircularProgressIndicator(
@@ -94,15 +99,15 @@ class _LoginPageState extends State<LoginPage> {
                         strokeWidth: 2,
                       ),
                     )
-                  : Text('Sign In'),
+                  : const Text('Sign In'),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             TextButton(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => SignupPage()),
+                MaterialPageRoute(builder: (_) => const SignupPage()),
               ),
-              child: Text('Don`t have an accout? Sign Up'),
+              child: const Text("Don't have an account? Sign Up"),
             ),
           ],
         ),

@@ -46,7 +46,7 @@ class _SignupPageState extends State<SignupPage> {
       // ⭐ DIRECTLY GO INSIDE APP ⭐
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => Devices()),
+        MaterialPageRoute(builder: (_) => DevicesPage()),
       );
     } else {
       setState(() => _error = res['message']);
