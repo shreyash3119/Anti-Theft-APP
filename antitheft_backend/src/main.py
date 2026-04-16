@@ -7,6 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.routers import devices as devices_router
 from src.routers import events as events_router
 from src.routers import admin as admin_router
+from src.routers import heartbeat
+from src.routers import status
+
 
 def create_app():
     app = FastAPI(title="Anti-Theft IoT Backend")
@@ -32,6 +35,8 @@ def create_app():
     app.include_router(admin_router.router, prefix="/admin")
     app.include_router(devices_router.router)
     app.include_router(events_router.router)
+    app.include_router(heartbeat.router)
+    app.include_router(status.router)
 
     @app.get("/health")
     def health():

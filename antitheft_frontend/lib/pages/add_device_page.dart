@@ -1,10 +1,9 @@
 // lib/pages/add_device_page.dart
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/backend_service.dart';
 
 class AddDevicePage extends StatefulWidget {
-  const AddDevicePage({Key? key}) : super(key: key);
+  const AddDevicePage({super.key});
 
   @override
   State<AddDevicePage> createState() => _AddDevicePageState();

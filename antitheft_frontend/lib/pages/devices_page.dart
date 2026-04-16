@@ -1,15 +1,16 @@
 // lib/pages/devices_page.dart
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:postgrest/postgrest.dart'; // for PostgrestException
+
 import '../services/backend_service.dart';
+import '../services/auth_service.dart';
 import 'device_detail_page.dart';
 import 'add_device_page.dart';
-import 'package:antitheft_frontend/services/auth_service.dart';
-import 'package:antitheft_frontend/pages/login_page.dart';
+import 'login_page.dart';
 
 class DevicesPage extends StatefulWidget {
-  const DevicesPage({Key? key}) : super(key: key);
+  const DevicesPage({super.key});
 
   @override
   State<DevicesPage> createState() => _DevicesPageState();
@@ -17,10 +18,12 @@ class DevicesPage extends StatefulWidget {
 
 class _DevicesPageState extends State<DevicesPage> {
   final supabase = Supabase.instance.client;
+
   bool _loading = false;
+  bool _signingOut = false;
+
   List<dynamic> _devices = [];
   String? _error;
-  bool _signingOut = false;
 
   @override
   void initState() {
@@ -36,30 +39,35 @@ class _DevicesPageState extends State<DevicesPage> {
 
     try {
       final user = supabase.auth.currentUser;
-      if (user == null) throw Exception('Not authenticated');
+      if (user == null) {
+        throw Exception('Not authenticated');
+      }
 
-      // In supabase v2 the query returns the data directly and will throw on error
       final data = await supabase
           .from('devices')
           .select()
           .eq('owner_uid', user.id)
           .order('created_at', ascending: false);
 
-      // data should be a List (or null). Normalize to an empty list if null.
+      if (!mounted) return;
+
       setState(() {
-        _devices = (data is List) ? List<dynamic>.from(data) : <dynamic>[];
+        _devices = List<dynamic>.from(data);
       });
     } on PostgrestException catch (e) {
-      // PostgrestException contains useful info (code/message/details)
+      if (!mounted) return;
       setState(() {
-        _error = e.message ?? 'Database error (${e.code})';
+        _error = e.message;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
       });
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -74,49 +82,51 @@ class _DevicesPageState extends State<DevicesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Yes'),
+            child: const Text('Yes'),
           ),
         ],
       ),
     );
+
     if (confirm != true) return;
 
     setState(() => _loading = true);
+
     final res = await (currentlyArmed
         ? BackendService.disarmDevice(deviceId)
         : BackendService.armDevice(deviceId));
 
+    if (!mounted) return;
+
     setState(() => _loading = false);
 
-    // keep your flexible response-checking for BackendService
-    if (res['ok'] == true || (res['ok'] == null && res['success'] == true)) {
-      await _loadDevices(); // optimistic refresh
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Success')));
+    if (res['ok'] == true || res['success'] == true) {
+      await _loadDevices();
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Success')),
+      );
     } else {
       final message = res['message'] ?? res['error'] ?? 'Operation failed';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message.toString())),
+      );
     }
   }
 
   Widget _buildTile(dynamic d) {
     final id = d['id']?.toString() ?? '—';
-    final name = (d['name'] as String?)?.isNotEmpty == true
-        ? d['name'] as String
-        : id;
+    final name = (d['name'] as String?)?.isNotEmpty == true ? d['name'] : id;
     final isArmed = d['is_armed'] == true;
     final lastSeen = d['last_seen']?.toString() ?? '—';
 
-    // phone_numbers might be stored as a Postgres array -> arrive as List<dynamic>
     String phones = '';
-    final dynamic phoneField = d['phone_numbers'];
+    final phoneField = d['phone_numbers'];
     if (phoneField is List) {
       phones = phoneField
           .map((p) => p?.toString() ?? '')
@@ -128,7 +138,9 @@ class _DevicesPageState extends State<DevicesPage> {
 
     return ListTile(
       title: Text(name),
-      subtitle: Text('ID: $id\nLast: $lastSeen\nPhones: $phones'),
+      subtitle: Text(
+        'ID: $id\nLast: $lastSeen\nPhones: $phones',
+      ),
       isThreeLine: true,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -138,7 +150,7 @@ class _DevicesPageState extends State<DevicesPage> {
             onPressed: () => _toggleArm(id, isArmed),
           ),
           IconButton(
-            icon: Icon(Icons.chevron_right),
+            icon: const Icon(Icons.chevron_right),
             onPressed: () {
               Navigator.push(
                 context,
@@ -157,72 +169,74 @@ class _DevicesPageState extends State<DevicesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('My Devices'),
+        title: const Text('My Devices'),
         actions: [
-          IconButton(icon: Icon(Icons.refresh), onPressed: _loadDevices),
           IconButton(
-            icon: Icon(Icons.add),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => AddDevicePage()),
-            ).then((_) => _loadDevices()),
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadDevices,
           ),
           IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AddDevicePage()),
+              ).then((_) => _loadDevices());
+            },
+          ),
+          IconButton(
+            tooltip: 'Sign Out',
             icon: _signingOut
-                ? SizedBox(
+                ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.logout),
-            tooltip: "Sign Out",
             onPressed: _signingOut
                 ? null
                 : () async {
                     setState(() => _signingOut = true);
                     try {
                       await AuthService.signOut();
-                      // verify session cleared
-                      if (supabase.auth.currentUser != null) {
-                        throw Exception('Session still active after sign out.');
-                      }
                       if (!mounted) return;
-                      // Remove all routes and go to login (ensure /login exists)
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(builder: (ctx) => LoginPage()),
-                        (route) => false,
+
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) => const LoginPage(),
+                        ),
+                        (_) => false,
                       );
-                    } catch (e, st) {
-                      debugPrint('Sign out failed: $e\n$st');
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Sign out failed: ${e.toString()}'),
-                          ),
-                        );
-                      }
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Sign out failed: $e')),
+                      );
                     } finally {
-                      if (mounted) setState(() => _signingOut = false);
+                      if (mounted) {
+                        setState(() => _signingOut = false);
+                      }
                     }
                   },
           ),
         ],
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text('Error: $_error'))
-          : _devices.isEmpty
-          ? Center(child: Text('No devices yet.'))
-          : RefreshIndicator(
-              onRefresh: _loadDevices,
-              child: ListView.separated(
-                itemCount: _devices.length,
-                separatorBuilder: (_, __) => Divider(height: 1),
-                itemBuilder: (_, i) => _buildTile(_devices[i]),
-              ),
-            ),
+              ? Center(child: Text('Error: $_error'))
+              : _devices.isEmpty
+                  ? const Center(child: Text('No devices yet.'))
+                  : RefreshIndicator(
+                      onRefresh: _loadDevices,
+                      child: ListView.separated(
+                        itemCount: _devices.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1),
+                        itemBuilder: (_, i) =>
+                            _buildTile(_devices[i]),
+                      ),
+                    ),
     );
   }
 }

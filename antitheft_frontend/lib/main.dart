@@ -4,9 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:antitheft_frontend/pages/login_page.dart';
 import 'package:antitheft_frontend/pages/devices_page.dart';
 
-const String SUPABASE_URL = "https://sxelmztxhvqkpnzlupzw.supabase.co";
+const String SUPABASE_URL = "https://tntlhzgmfhkmnoyclvch.supabase.co/";
 const String SUPABASE_ANON_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4ZWxtenR4aHZxa3Buemx1cHp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyNDAyMTMsImV4cCI6MjA3OTgxNjIxM30.K4DNBPdwsk90JEj4CLp7KM8b-Hs-CVpL5xge-51n_6E";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRudGxoemdtZmhrbW5veWNsdmNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzMjQ3MjEsImV4cCI6MjA5MTkwMDcyMX0.2oH2qbfPJ-JXvkEH66zcljFxvkWazy3pr_XU69ZMMvw";
 
 
 Future<void> main() async {
